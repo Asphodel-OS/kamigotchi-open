@@ -125,22 +125,22 @@ const toScaled = (dec: string) => {
 // objects (Cabal) are 32 bytes; only 20-byte EVM wallets can own an account
 const getVoters = async (cycle: number): Promise<Uint8Array[]> => {
   const out = new Map<string, Uint8Array>();
-  const seen = new Set<string>();
   let listed = 0;
-  let key = '';
+  let total = 0;
+  // paged by offset: the api's next_key restarts at the second voter, so following it loses
+  // every voter past the first page plus one
   do {
     const page = await getJson(
-      `${VIP_API}/analytics/votes/${BRIDGE}/${cycle}` + (key ? `?pagination.key=${key}` : '')
+      `${VIP_API}/analytics/votes/${BRIDGE}/${cycle}?pagination.offset=${listed}`
     );
+    if (!page.votes.length) break;
     for (const v of page.votes) {
       const bytes = bech32Bytes(v.address);
       out.set(ethers.hexlify(bytes), bytes);
       listed++;
     }
-    key = page.pagination?.next_key ? encodeURIComponent(page.pagination.next_key) : '';
-    if (seen.has(key)) throw new Error(`vip-api repeated pagination key for cycle ${cycle}`);
-    seen.add(key);
-  } while (key);
+    total = Number(page.pagination?.total ?? 0);
+  } while (listed < total);
   if (listed > out.size)
     console.log(`cycle ${cycle}: dropped ${listed - out.size} duplicate voters`);
   return [...out.values()];
