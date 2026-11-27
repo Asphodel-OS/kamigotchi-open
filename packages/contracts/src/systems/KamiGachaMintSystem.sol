@@ -29,17 +29,16 @@ contract KamiGachaMintSystem is System {
 
     // served from what the pool holds beyond unrevealed commits, plus what creation can
     // still add under the 721 cap. checked before the ticket burn so a refused claim keeps it
-    require(
-      LibGacha.getNumFree(components) + LibKamiCreate.getSupplyHeadroom(components) >= amount,
-      "gacha pool exhausted"
-    );
+    bool autoCreate = !LibConfig.getBool(components, "GACHA_AUTO_CREATE_DISABLED");
+    uint256 creatable = autoCreate ? LibKamiCreate.getSupplyHeadroom(components) : 0;
+    require(LibGacha.getNumFree(components) + creatable >= amount, "gacha pool exhausted");
 
     // use gacha tickets balance
     LibInventory.decFor(components, accID, GACHA_TICKET_INDEX, amount);
 
     // commits random seed for gacha roll
     uint256[] memory results = LibGacha.commit(world, components, amount, accID, block.number);
-    LibKamiCreate.create(components, amount); // create new kamis into pool
+    if (autoCreate) LibKamiCreate.create(components, amount); // create new kamis into pool
 
     // standard logging and tracking
     LibGacha.logMint(components, accID, amount);

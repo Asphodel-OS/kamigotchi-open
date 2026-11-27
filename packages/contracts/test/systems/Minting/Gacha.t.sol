@@ -88,6 +88,25 @@ contract GachaTest is MintTemplate {
     assertPoolAmt(1);
   }
 
+  /// @notice with auto-create disabled, mints draw only from the pool and stop when it's empty
+  function testGachaMintWithAutoCreateDisabled() public {
+    _setConfig("GACHA_AUTO_CREATE_DISABLED", 1);
+    _batchMint(2);
+    uint256 supply = LibKami721.getContract(components).totalSupply();
+
+    // served from the pool, creating nothing
+    uint256 commitID = _mint(alice);
+    assertEq(LibKami721.getContract(components).totalSupply(), supply);
+    _assertOutGacha(_reveal(commitID), 0, 1);
+
+    // refused once the pool is out, rather than creating more
+    _mint(alice);
+    _giveItem(alice, GACHA_TICKET_INDEX, 1);
+    vm.prank(alice.operator);
+    vm.expectRevert("gacha pool exhausted");
+    _KamiGachaMintSystem.executeTyped(1);
+  }
+
   /// @notice at max 721 supply the mint stops creating kami, and the claim is served
   ///         by drawing the existing pool down instead
   function testGachaMintAtMaxSupply() public {
@@ -276,6 +295,34 @@ contract GachaTest is MintTemplate {
     _buyAuction(alice, GACHA_TICKET_INDEX, true);
     _buyAuction(alice, REROLL_TICKET_INDEX, true);
     _buyAuction(alice, otherIndex, false);
+  }
+
+  /// @notice with auto-create disabled, an empty pool stops ticket sales despite 721 headroom
+  function testGachaTicketAuctionStopsWithAutoCreateDisabled() public {
+    _createGenericItem(MUSU_INDEX);
+    _createGenericItem(GACHA_TICKET_INDEX);
+    vm.startPrank(deployer);
+    __AuctionRegistrySystem.create(
+      GACHA_TICKET_INDEX,
+      MUSU_INDEX,
+      10,
+      86400,
+      750000,
+      32,
+      1000,
+      block.timestamp
+    );
+    vm.stopPrank();
+    _giveItem(alice, MUSU_INDEX, 1e9);
+    _setConfig("GACHA_AUTO_CREATE_DISABLED", 1);
+
+    // empty pool: refused, though creation could still add kami under the cap
+    assertPoolAmt(0);
+    _buyAuction(alice, GACHA_TICKET_INDEX, true);
+
+    // one kami in the pool: sells
+    _batchMint(1);
+    _buyAuction(alice, GACHA_TICKET_INDEX, false);
   }
 
   function testGachaRerollSingle() public {

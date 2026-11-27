@@ -7,6 +7,7 @@ import { IWorld } from "solecs/interfaces/IWorld.sol";
 import { LibAccount } from "libraries/LibAccount.sol";
 import { LibAuction } from "libraries/LibAuction.sol";
 import { LibAuctionRegistry } from "libraries/LibAuctionRegistry.sol";
+import { LibConfig } from "libraries/LibConfig.sol";
 import { LibGacha } from "libraries/LibGacha.sol";
 import { LibInventory, GACHA_TICKET_INDEX, REROLL_TICKET_INDEX } from "libraries/LibInventory.sol";
 import { LibKamiCreate } from "libraries/LibKamiCreate.sol";
@@ -28,10 +29,10 @@ contract AuctionBuySystem is System {
     // deliberately not rationed against the pool: tickets held by inactive players must
     // not lock kamis, so surplus tickets bought at the very end simply go unused
     if (itemIndex == GACHA_TICKET_INDEX) {
-      require(
-        LibGacha.getNumFree(components) + LibKamiCreate.getSupplyHeadroom(components) > 0,
-        "gacha pool exhausted"
-      );
+      // same availability as the mint: creation only counts while it's enabled
+      bool autoCreate = !LibConfig.getBool(components, "GACHA_AUTO_CREATE_DISABLED");
+      uint256 creatable = autoCreate ? LibKamiCreate.getSupplyHeadroom(components) : 0;
+      require(LibGacha.getNumFree(components) + creatable > 0, "gacha pool exhausted");
     } else if (itemIndex == REROLL_TICKET_INDEX) {
       require(LibGacha.getNumFree(components) > 0, "gacha pool exhausted");
     }
