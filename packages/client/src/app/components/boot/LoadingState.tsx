@@ -36,7 +36,8 @@ export const LoadingState: UIComponent = {
       const GodEntityIndex = world.entityToIndex.get(GodID);
       const loadingState = useComponentValueStream(LoadingState, GodEntityIndex) ?? {
         state: SyncState.CONNECTING,
-        msg: 'Connecting to Yominet',
+        // name the node actually being dialled: a local client saying Yominet looks broken
+        msg: import.meta.env.MODE === 'development' ? 'Connecting to local node' : 'Connecting to Yominet',
         percentage: 0,
       };
 

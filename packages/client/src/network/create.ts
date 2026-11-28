@@ -7,7 +7,9 @@ import { SystemTypes } from 'types/SystemTypes';
 import { createPlayerAPI } from './api';
 import { createComponents } from './components';
 import { initExplorer } from './explorer';
+import { isLocalChain, reloadOnHistoryChange } from './local';
 import { SetupContractConfig, createConfig, setupMUDNetwork } from './setup';
+import { clearAddressCache } from './shapes/utils/addresses';
 import { createActionSystem, createNotificationSystem } from './systems';
 import { setupCacheInvalidationHandler } from './systems/CacheInvalidationSystem';
 import { createDTRevealerSystem, setupKamidenRevealHandler } from './systems/DTRevealerSystem';
@@ -27,6 +29,12 @@ export async function createNetworkLayer(config: SetupContractConfig) {
 
   const provider = network.providers.get().json;
   if (!provider) throw new Error('no Provider.. provided by network');
+
+  if (isLocalChain(config.chainId)) reloadOnHistoryChange(network.blockNumber$, provider);
+
+  // an upgraded system replaces its registry entry (same id, new address); drop
+  // cached lookups so reads follow it the way the tx queue does
+  components.Systems.update$.subscribe(clearAddressCache);
 
   const actions = createActionSystem(world, txReduced$, provider);
   const notifications = createNotificationSystem(world);

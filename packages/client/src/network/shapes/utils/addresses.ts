@@ -5,6 +5,8 @@ import { hashArgs } from './IDs';
 
 const AddressStore = new Map<string, Address>();
 
+export const clearAddressCache = () => AddressStore.clear();
+
 /////////////////
 // QUERIES
 

@@ -43,6 +43,7 @@ import {
   planCdnLoad,
 } from './snapshot';
 import {
+  createStateCache,
   getStateCacheEntries,
   getStateReport,
   getStateStore,
@@ -205,7 +206,10 @@ export class SyncWorker<C extends Components> implements DoWork<Input, NetworkEv
     this.setLoadingState({ state: SyncState.BACKFILL, percentage: 0 });
 
     this.setLoadingState({ msg: 'Loading State Cache', percentage: 0 });
-    let initialState = await loadStateCacheFromStore(indexedDB);
+    // a local chain is redeployed and rolled back under the same chain id and world
+    // address, so a cache from an earlier run can't be told from a current one: replay
+    const isLocalChain = chainId === 31337 || chainId === 1337;
+    let initialState = isLocalChain ? createStateCache() : await loadStateCacheFromStore(indexedDB);
     console.log('INITIAL STATE (PRE-SYNC)', getStateReport(initialState));
 
     const kamigazeClient = snapshotUrl ? createSnapshotClient(snapshotUrl) : undefined;

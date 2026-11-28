@@ -139,31 +139,12 @@ _first you'll need to have [cargo](https://doc.rust-lang.org/cargo/getting-start
 
 _foundry 1.9.0 or later (`foundryup`) also installs [Solar](https://github.com/paradigmxyz/solar), used by the `*:solar` scripts in `packages/contracts`. deploys still compile with solc_
 
-you'll also want the following environment files
+then follow the [local development runbook](scripts/services/RUNBOOK.md): it covers the
+two `.env.local` files, starting the stack, redeploying contracts as you save, and
+rolling the chain back
 
 ```sh
-# packages/contracts/.env.puter
-RPC="http://127.0.0.1:8545"
-WORLD="0xa85233C63b9Ee964Add6F2cffe00Fd84eb32338f"
-PRIV_KEY="0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
-```
-
-```sh
-# packages/client/.env.puter
-VITE_CHAIN_ID=1337
-VITE_RPC_TRANSPORT_URL='localhost:8545'
-VITE_WORLD_ADDRESS='0x379FA7857b8722d2719f16f78753995BafEb4B9b'
-PRIV_KEY="0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
-```
-
-<br>
-<br>
-<br>
-
-once you have everything, run the following script in a dedicated terminal window
-
-```sh
-kamigotchi/packages/contracts/$ pnpm start
+kamigotchi/$ bash scripts/services/stack.sh start
 ```
 
 <br>

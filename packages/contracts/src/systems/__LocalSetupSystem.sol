@@ -83,6 +83,33 @@ contract __LocalSetupSystem is System, Script {
     }
   }
 
+  /// @notice create an account for a wallet, as the register flow would
+  function createAccount(
+    address owner,
+    address operator,
+    string memory name
+  ) public onlyLocal onlyOwner {
+    require(!LibAccount.ownerInUse(components, owner), "account exists for owner");
+    uint256 accID = LibAccount.create(components, owner, operator);
+    LibAccount.setName(components, accID, name);
+  }
+
+  /// @notice move kamis from the gacha pool to a wallet's account
+  function giveKamis(address owner, uint256 amt) public onlyLocal onlyOwner {
+    uint256 accID = LibAccount.getByOwner(components, owner); // reverts when there is none
+
+    uint256[] memory pool = LibGacha.getAllInGacha(components);
+    require(pool.length >= amt, "not enough pets in gacha");
+
+    uint256[] memory kamiIDs = new uint256[](amt);
+    uint256[] memory accIDs = new uint256[](amt);
+    for (uint256 i = 0; i < amt; i++) {
+      kamiIDs[i] = pool[i];
+      accIDs[i] = accID;
+    }
+    IDOwnsKamiComponent(getAddrByID(components, IDOwnsKamiCompID)).set(kamiIDs, accIDs);
+  }
+
   /// @notice deploys an openMintable erc20 at the same prod address
   function attachItemERC20(uint32 itemIndex) public onlyLocal onlyOwner {
     require(LibItem.getByIndex(components, itemIndex) != 0, "item not found");

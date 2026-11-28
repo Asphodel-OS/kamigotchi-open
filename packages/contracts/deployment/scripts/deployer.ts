@@ -42,7 +42,7 @@ export async function deploy(
       '10000000000',
       ...(process.env.NODE_ENV === 'production' ? verifyContracts : []),
       ...ignoreSolcErrors,
-      ...(forge?.toString().split(/,| /) || []),
+      ...(forge?.toString().split(/,| /).filter(Boolean) || []),
     ],
     { stdio: ['inherit', 'pipe', 'pipe'] }
   );
