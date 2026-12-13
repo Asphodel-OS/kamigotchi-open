@@ -14,7 +14,7 @@ import { useLayers } from 'app/root/hooks';
 import { UIComponent } from 'app/root/types';
 import { useAccount, useVisibility } from 'app/stores';
 import { InventoryIcon } from 'assets/images/icons/menu';
-import { MUSU_INDEX, OBOL_INDEX, WONDER_EGG_INDEX } from 'constants/items';
+import { MAX_LOOTBOX_OPEN, MUSU_INDEX, OBOL_INDEX, WONDER_EGG_INDEX } from 'constants/items';
 import {
   queryAllAccounts as _queryAllAccounts,
   Account,
@@ -184,7 +184,10 @@ export const InventoryModal: UIComponent = {
     // use an item on an Account
     const useForAccountTx = async (item: Item, amount: number) => {
       let actionKey = 'Using';
-      if (item.type === 'LOOTBOX') actionKey = 'Opening';
+      if (item.type === 'LOOTBOX') {
+        actionKey = 'Opening';
+        amount = Math.min(amount, MAX_LOOTBOX_OPEN); // a bigger commit can't be revealed
+      }
 
       const transaction = actions.add({
         action: 'AccountFeed',

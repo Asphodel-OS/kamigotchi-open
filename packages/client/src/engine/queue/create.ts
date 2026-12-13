@@ -19,7 +19,7 @@ import { createPriorityQueue } from './priorityQueue';
 import { TxQueue } from './types';
 import { isOverrides, sendTx, shouldIncNonce, shouldResetNonce } from './utils';
 
-import { GasEstimationCache } from './gasCache';
+import { GasEstimationCache, isGasCacheable } from './gasCache';
 
 export const MAX_NONCE_RETRIES = 1; // Retry nonce errors exactly once
 export const MUTEX_RELEASE_MS = 1500; // Release mutex after 1.5s even if TX pending
@@ -281,7 +281,9 @@ export function create<C extends Contracts>(
     const callOverrides = (hasOverrides ? args[args.length - 1] : {}) as Overrides;
     const argsWithoutOverrides = hasOverrides ? args.slice(0, args.length - 1) : args;
 
-    const cacheKey = gasCache.generateKey(systemName, prop.toString(), argsWithoutOverrides);
+    const cacheKey = isGasCacheable(systemName)
+      ? gasCache.generateKey(systemName, prop.toString(), argsWithoutOverrides)
+      : undefined;
 
     const fn = target.getFunction(prop.toString());
     const populatedTx = await fn.populateTransaction(...argsWithoutOverrides);

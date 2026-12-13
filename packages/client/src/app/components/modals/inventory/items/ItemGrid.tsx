@@ -5,7 +5,7 @@ import styled from 'styled-components';
 import { Inventory } from 'app/cache/inventory';
 import { EmptyText, ItemTooltip } from 'app/components/library';
 import { ButtonListOption, IconListButton } from 'app/components/library/buttons';
-import { MUSU_INDEX, VIPP_INDEX } from 'constants/items';
+import { MAX_LOOTBOX_OPEN, MUSU_INDEX, VIPP_INDEX } from 'constants/items';
 import { Account } from 'network/shapes/Account';
 import { Allo } from 'network/shapes/Allo';
 import { Item } from 'network/shapes/Item';
@@ -124,7 +124,8 @@ export const ItemGrid = ({
   const getQuantityRow = (item: Item, bal: number) => {
     if (item.for !== 'ACCOUNT' || bal < 1) return undefined;
     if (!meetsRequirements(account, item)) return undefined;
-    return <UseAmountOption max={bal} onSubmit={(amt) => useForAccount(item, amt)} />;
+    const max = item.type === 'LOOTBOX' ? Math.min(bal, MAX_LOOTBOX_OPEN) : bal;
+    return <UseAmountOption max={max} onSubmit={(amt) => useForAccount(item, amt)} />;
   };
 
   /////////////////

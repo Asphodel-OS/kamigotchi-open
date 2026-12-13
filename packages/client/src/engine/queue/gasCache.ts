@@ -11,6 +11,17 @@ export type GasCacheConfig = {
   bufferMultiplier?: number;
 };
 
+// systems whose gas depends on chain state rather than the call's shape. a reveal
+// processes however many rolls its commits hold (a commit's ID says nothing about
+// its size), so an estimate cached from a small reveal would under-fund a big one.
+const UNCACHED_SYSTEMS = new Set([
+  'system.droptable.item.reveal',
+  'system.kami.gacha.reveal',
+  'system.kami.sacrifice.reveal',
+]);
+
+export const isGasCacheable = (systemName: string): boolean => !UNCACHED_SYSTEMS.has(systemName);
+
 export class GasEstimationCache {
   private cache = new Map<string, GasCacheEntry>();
   private readonly ttlMs: number;
